@@ -1,0 +1,473 @@
+# sales_analysis_complete.py
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from datetime import datetime, timedelta
+import warnings
+warnings.filterwarnings('ignore')
+
+class SalesDataAnalysis:
+    def __init__(self):
+        self.df = None
+        self.setup_plotting()
+        
+    def setup_plotting(self):
+        """Configure plotting settings"""
+        plt.style.use('seaborn-v0_8')
+        sns.set_palette("husl")
+        plt.rcParams['figure.figsize'] = (12, 6)
+        
+    def generate_sample_data(self, num_records=1000):
+        """Generate sample sales data for analysis"""
+        print("Generating sample sales data...")
+        np.random.seed(42)
+        
+        # Generate dates
+        start_date = datetime(2023, 1, 1)
+        end_date = datetime(2023, 12, 31)
+        dates = [start_date + timedelta(days=x) for x in range((end_date - start_date).days + 1)]
+        
+        # Sample data configuration
+        products = ['Laptop', 'Smartphone', 'Tablet', 'Headphones', 'Monitor', 'Keyboard', 'Mouse']
+        categories = ['Electronics', 'Electronics', 'Electronics', 'Accessories', 'Electronics', 'Accessories', 'Accessories']
+        regions = ['North', 'South', 'East', 'West']
+        
+        data = []
+        for i in range(num_records):
+            product = np.random.choice(products)
+            category = categories[products.index(product)]
+            region = np.random.choice(regions)
+            quantity = np.random.randint(1, 5)
+            
+            # Set realistic prices based on product
+            if product == 'Laptop': 
+                unit_price = np.random.uniform(800, 2000)
+            elif product == 'Smartphone': 
+                unit_price = np.random.uniform(500, 1200)
+            elif product == 'Tablet': 
+                unit_price = np.random.uniform(300, 800)
+            elif product == 'Monitor': 
+                unit_price = np.random.uniform(200, 500)
+            else: 
+                unit_price = np.random.uniform(50, 150)
+                
+            total_sales = quantity * unit_price
+            
+            data.append({
+                'order_id': f'ORD{10000 + i}',
+                'date': np.random.choice(dates),
+                'product': product,
+                'category': category,
+                'region': region,
+                'quantity': quantity,
+                'unit_price': round(unit_price, 2),
+                'total_sales': round(total_sales, 2)
+            })
+        
+        self.df = pd.DataFrame(data)
+        print(f"Sample data generated with {len(self.df)} records")
+        return self.df
+    
+    def load_data(self, file_path=None):
+        """Load data from CSV or generate sample data"""
+        if file_path:
+            self.df = pd.read_csv(file_path)
+            print(f"Data loaded from {file_path}")
+        else:
+            self.generate_sample_data()
+        
+        # Data preprocessing
+        self.preprocess_data()
+        return self.df
+    
+    def preprocess_data(self):
+        """Clean and preprocess the data"""
+        print("Preprocessing data...")
+        
+        # Convert date column to datetime
+        self.df['date'] = pd.to_datetime(self.df['date'])
+        
+        # Extract additional date features
+        self.df['month'] = self.df['date'].dt.month
+        self.df['quarter'] = self.df['date'].dt.quarter
+        self.df['day_of_week'] = self.df['date'].dt.day_name()
+        self.df['month_name'] = self.df['date'].dt.month_name()
+        
+        print("Data preprocessing completed!")
+    
+    def basic_analysis(self):
+        """Perform basic data analysis"""
+        print("=" * 50)
+        print("BASIC DATA ANALYSIS")
+        print("=" * 50)
+        
+        print(f"Dataset Shape: {self.df.shape}")
+        print(f"Number of records: {len(self.df)}")
+        print(f"Number of columns: {len(self.df.columns)}")
+        print(f"\nData Types:\n{self.df.dtypes}")
+        print(f"\nMissing Values:\n{self.df.isnull().sum()}")
+        
+        # Basic statistics
+        print("\nBasic Statistics:")
+        print(self.df.describe())
+        
+        # Sales overview
+        total_sales = self.df['total_sales'].sum()
+        total_orders = self.df['order_id'].nunique()
+        avg_order_value = self.df['total_sales'].mean()
+        
+        print("\n" + "=" * 30)
+        print("SALES OVERVIEW")
+        print("=" * 30)
+        print(f"Total Sales: ${total_sales:,.2f}")
+        print(f"Total Orders: {total_orders}")
+        print(f"Average Order Value: ${avg_order_value:,.2f}")
+        print(f"Total Products Sold: {self.df['quantity'].sum()}")
+        print(f"Date Range: {self.df['date'].min()} to {self.df['date'].max()}")
+    
+    def sales_by_category(self):
+        """Analyze sales by category"""
+        print("\n" + "=" * 30)
+        print("SALES BY CATEGORY")
+        print("=" * 30)
+        
+        category_sales = self.df.groupby('category').agg({
+            'total_sales': 'sum',
+            'quantity': 'sum',
+            'order_id': 'count'
+        }).rename(columns={'order_id': 'order_count'})
+        
+        category_sales = category_sales.sort_values('total_sales', ascending=False)
+        print(category_sales)
+        return category_sales
+    
+    def sales_by_product(self):
+        """Analyze sales by product"""
+        print("\n" + "=" * 30)
+        print("SALES BY PRODUCT")
+        print("=" * 30)
+        
+        product_sales = self.df.groupby('product').agg({
+            'total_sales': 'sum',
+            'quantity': 'sum',
+            'order_id': 'count',
+            'unit_price': 'mean'
+        }).rename(columns={
+            'order_id': 'order_count',
+            'unit_price': 'avg_unit_price'
+        })
+        
+        product_sales = product_sales.sort_values('total_sales', ascending=False)
+        print(product_sales.round(2))
+        return product_sales
+    
+    def sales_by_region(self):
+        """Analyze sales by region"""
+        print("\n" + "=" * 30)
+        print("SALES BY REGION")
+        print("=" * 30)
+        
+        region_sales = self.df.groupby('region').agg({
+            'total_sales': 'sum',
+            'quantity': 'sum',
+            'order_id': 'count'
+        }).rename(columns={'order_id': 'order_count'})
+        
+        region_sales = region_sales.sort_values('total_sales', ascending=False)
+        print(region_sales)
+        return region_sales
+    
+    def monthly_analysis(self):
+        """Analyze monthly sales trends"""
+        print("\n" + "=" * 30)
+        print("MONTHLY SALES ANALYSIS")
+        print("=" * 30)
+        
+        monthly_sales = self.df.groupby(['month', 'month_name']).agg({
+            'total_sales': 'sum',
+            'order_id': 'count',
+            'quantity': 'sum'
+        }).rename(columns={'order_id': 'order_count'}).reset_index()
+        
+        monthly_sales = monthly_sales.sort_values('month')
+        print(monthly_sales)
+        return monthly_sales
+    
+    def create_visualizations(self):
+        """Create comprehensive visualizations"""
+        print("\n" + "=" * 30)
+        print("CREATING VISUALIZATIONS")
+        print("=" * 30)
+        
+        # 1. Sales by Product
+        plt.figure(figsize=(14, 8))
+        
+        plt.subplot(2, 3, 1)
+        product_sales = self.df.groupby('product')['total_sales'].sum().sort_values(ascending=False)
+        plt.bar(product_sales.index, product_sales.values)
+        plt.title('Total Sales by Product', fontweight='bold')
+        plt.xticks(rotation=45)
+        plt.ylabel('Total Sales ($)')
+        
+        # Add value labels
+        for i, v in enumerate(product_sales.values):
+            plt.text(i, v, f'${v/1000:.0f}K', ha='center', va='bottom', fontweight='bold')
+        
+        # 2. Sales by Category (Pie Chart)
+        plt.subplot(2, 3, 2)
+        category_totals = self.df.groupby('category')['total_sales'].sum()
+        plt.pie(category_totals.values, labels=category_totals.index, autopct='%1.1f%%', startangle=90)
+        plt.title('Sales by Category', fontweight='bold')
+        
+        # 3. Monthly Sales Trend
+        plt.subplot(2, 3, 3)
+        monthly_trend = self.df.groupby('month')['total_sales'].sum()
+        plt.plot(monthly_trend.index, monthly_trend.values, marker='o', linewidth=2, markersize=6)
+        plt.title('Monthly Sales Trend', fontweight='bold')
+        plt.xlabel('Month')
+        plt.ylabel('Total Sales ($)')
+        plt.grid(True, alpha=0.3)
+        
+        # 4. Sales by Region
+        plt.subplot(2, 3, 4)
+        region_totals = self.df.groupby('region')['total_sales'].sum().sort_values(ascending=False)
+        plt.bar(region_totals.index, region_totals.values, color=['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'])
+        plt.title('Sales by Region', fontweight='bold')
+        plt.ylabel('Total Sales ($)')
+        
+        # 5. Day of Week Sales
+        plt.subplot(2, 3, 5)
+        day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        day_sales = self.df.groupby('day_of_week')['total_sales'].sum().reindex(day_order)
+        plt.bar(day_sales.index, day_sales.values, color='skyblue')
+        plt.title('Sales by Day of Week', fontweight='bold')
+        plt.xticks(rotation=45)
+        plt.ylabel('Total Sales ($)')
+        
+        # 6. Quantity vs Total Sales
+        plt.subplot(2, 3, 6)
+        plt.scatter(self.df['quantity'], self.df['total_sales'], alpha=0.6, color='purple')
+        plt.title('Quantity vs Total Sales', fontweight='bold')
+        plt.xlabel('Quantity')
+        plt.ylabel('Total Sales ($)')
+        plt.grid(True, alpha=0.3)
+        
+        plt.tight_layout()
+        plt.show()
+        
+        # Additional Visualizations
+        self.create_advanced_visualizations()
+    
+    def create_advanced_visualizations(self):
+        """Create advanced visualizations"""
+        # Heatmap: Sales by Product and Region
+        plt.figure(figsize=(12, 8))
+        
+        plt.subplot(2, 2, 1)
+        pivot_table = self.df.pivot_table(values='total_sales', index='product', columns='region', aggfunc='sum')
+        sns.heatmap(pivot_table, annot=True, fmt='.0f', cmap='YlOrRd', linewidths=0.5)
+        plt.title('Sales Heatmap: Product vs Region', fontweight='bold')
+        
+        # Price Distribution by Product
+        plt.subplot(2, 2, 2)
+        self.df.boxplot(column='unit_price', by='product', grid=False, ax=plt.gca())
+        plt.title('Price Distribution by Product', fontweight='bold')
+        plt.suptitle('')
+        plt.xticks(rotation=45)
+        
+        # Quarterly Sales
+        plt.subplot(2, 2, 3)
+        quarterly_sales = self.df.groupby('quarter')['total_sales'].sum()
+        plt.bar(quarterly_sales.index, quarterly_sales.values, color=['#FF9999', '#66B2FF', '#99FF99', '#FFB366'])
+        plt.title('Quarterly Sales', fontweight='bold')
+        plt.xlabel('Quarter')
+        plt.ylabel('Total Sales ($)')
+        
+        for i, v in enumerate(quarterly_sales.values):
+            plt.text(i+1, v, f'${v/1000:.0f}K', ha='center', va='bottom', fontweight='bold')
+        
+        # Top Products Performance
+        plt.subplot(2, 2, 4)
+        top_products = self.df.groupby('product').agg({
+            'total_sales': 'sum',
+            'quantity': 'sum'
+        }).nlargest(5, 'total_sales')
+        
+        x = np.arange(len(top_products))
+        width = 0.35
+        
+        fig, ax1 = plt.subplots(figsize=(10, 6))
+        ax2 = ax1.twinx()
+        
+        ax1.bar(x - width/2, top_products['total_sales'], width, label='Total Sales', color='lightblue')
+        ax2.bar(x + width/2, top_products['quantity'], width, label='Quantity', color='lightcoral')
+        
+        ax1.set_xlabel('Products')
+        ax1.set_ylabel('Total Sales ($)')
+        ax2.set_ylabel('Quantity Sold')
+        ax1.set_xticks(x)
+        ax1.set_xticklabels(top_products.index, rotation=45)
+        ax1.set_title('Top 5 Products: Sales vs Quantity', fontweight='bold')
+        
+        ax1.legend(loc='upper left')
+        ax2.legend(loc='upper right')
+        
+        plt.tight_layout()
+        plt.show()
+    
+    def advanced_analysis(self):
+        """Perform advanced analytical insights"""
+        print("\n" + "=" * 40)
+        print("ADVANCED ANALYTICAL INSIGHTS")
+        print("=" * 40)
+        
+        # Sales Concentration
+        product_sales = self.df.groupby('product')['total_sales'].sum().sort_values(ascending=False)
+        top_3_sales = product_sales.head(3).sum()
+        top_3_percentage = (top_3_sales / product_sales.sum()) * 100
+        
+        # Regional Concentration
+        region_sales = self.df.groupby('region')['total_sales'].sum().sort_values(ascending=False)
+        top_region_percentage = (region_sales.iloc[0] / region_sales.sum()) * 100
+        
+        # Monthly Growth Rate
+        monthly_sales = self.df.groupby('month')['total_sales'].sum()
+        monthly_growth = monthly_sales.pct_change() * 100
+        
+        print(f"Sales Concentration Analysis:")
+        print(f"- Top 3 products contribute: {top_3_percentage:.1f}% of total revenue")
+        print(f"- Top region contributes: {top_region_percentage:.1f}% of total revenue")
+        print(f"- Best performing product: {product_sales.index[0]} (${product_sales.iloc[0]:,.2f})")
+        print(f"- Best performing region: {region_sales.index[0]} (${region_sales.iloc[0]:,.2f})")
+        
+        print(f"\nMonthly Performance:")
+        best_month = monthly_sales.idxmax()
+        best_month_sales = monthly_sales.max()
+        print(f"- Highest sales month: Month {best_month} (${best_month_sales:,.2f})")
+        
+        # Product Performance Metrics
+        product_metrics = self.df.groupby('product').agg({
+            'total_sales': ['sum', 'mean'],
+            'quantity': 'sum',
+            'order_id': 'count'
+        })
+        product_metrics.columns = ['total_sales', 'avg_sale_value', 'total_quantity', 'order_count']
+        product_metrics['revenue_per_unit'] = product_metrics['total_sales'] / product_metrics['total_quantity']
+        
+        print(f"\nProduct Performance Metrics:")
+        print(product_metrics.round(2))
+    
+    def generate_business_insights(self):
+        """Generate actionable business insights"""
+        print("\n" + "=" * 40)
+        print("BUSINESS INSIGHTS & RECOMMENDATIONS")
+        print("=" * 40)
+        
+        # Calculate key metrics
+        total_sales = self.df['total_sales'].sum()
+        product_sales = self.df.groupby('product')['total_sales'].sum().sort_values(ascending=False)
+        region_sales = self.df.groupby('region')['total_sales'].sum().sort_values(ascending=False)
+        monthly_sales = self.df.groupby('month')['total_sales'].sum()
+        category_sales = self.df.groupby('category')['total_sales'].sum()
+        
+        print("KEY FINDINGS:")
+        print(f"1. Total Revenue: ${total_sales:,.2f}")
+        print(f"2. Top Product: {product_sales.index[0]} (${product_sales.iloc[0]:,.2f})")
+        print(f"3. Top Region: {region_sales.index[0]} (${region_sales.iloc[0]:,.2f})")
+        print(f"4. Best Month: Month {monthly_sales.idxmax()} (${monthly_sales.max():,.2f})")
+        print(f"5. Dominant Category: {category_sales.idxmax()} (${category_sales.max():,.2f})")
+        
+        print("\nRECOMMENDATIONS:")
+        print("1. Marketing Focus: Increase promotion for top-performing products")
+        print("2. Regional Strategy: Replicate successful strategies from top regions")
+        print("3. Inventory Planning: Stock up before high-sales months")
+        print("4. Product Bundling: Bundle low-performing with high-performing products")
+        print("5. Regional Expansion: Investigate opportunities in underperforming regions")
+        print("6. Seasonal Planning: Prepare for monthly sales fluctuations")
+        
+        # Identify opportunities
+        lowest_product = product_sales.idxmin()
+        lowest_region = region_sales.idxmin()
+        
+        print(f"\nGROWTH OPPORTUNITIES:")
+        print(f"- Focus on improving sales of {lowest_product}")
+        print(f"- Develop strategies for {lowest_region} region")
+        print(f"- Explore cross-selling opportunities between categories")
+    
+    def save_analysis_results(self):
+        """Save analysis results to CSV files"""
+        print("\nSaving analysis results...")
+        
+        # Save various analyses
+        self.df.groupby('product').agg({
+            'total_sales': 'sum',
+            'quantity': 'sum',
+            'order_id': 'count'
+        }).to_csv('product_performance.csv')
+        
+        self.df.groupby('region').agg({
+            'total_sales': 'sum',
+            'quantity': 'sum',
+            'order_id': 'count'
+        }).to_csv('regional_performance.csv')
+        
+        self.df.groupby('month').agg({
+            'total_sales': 'sum',
+            'order_id': 'count',
+            'quantity': 'sum'
+        }).to_csv('monthly_trends.csv')
+        
+        self.df.groupby('category').agg({
+            'total_sales': 'sum',
+            'quantity': 'sum',
+            'order_id': 'count'
+        }).to_csv('category_analysis.csv')
+        
+        print("Analysis files saved:")
+        print("- product_performance.csv")
+        print("- regional_performance.csv")
+        print("- monthly_trends.csv")
+        print("- category_analysis.csv")
+    
+    def run_complete_analysis(self, file_path=None):
+        """Run complete analysis pipeline"""
+        print("STARTING COMPLETE SALES DATA ANALYSIS")
+        print("=" * 60)
+        
+        # Load data
+        self.load_data(file_path)
+        
+        # Perform analyses
+        self.basic_analysis()
+        self.sales_by_category()
+        self.sales_by_product()
+        self.sales_by_region()
+        self.monthly_analysis()
+        
+        # Create visualizations
+        self.create_visualizations()
+        
+        # Advanced analysis
+        self.advanced_analysis()
+        self.generate_business_insights()
+        
+        # Save results
+        self.save_analysis_results()
+        
+        print("\n" + "=" * 60)
+        print("ANALYSIS COMPLETED SUCCESSFULLY!")
+        print("=" * 60)
+
+def main():
+    """Main function to run the sales analysis"""
+    analyzer = SalesDataAnalysis()
+    
+    # Option 1: Use sample data (default)
+    analyzer.run_complete_analysis()
+    
+    # Option 2: Use your own CSV file
+    # analyzer.run_complete_analysis('path/to/your/sales_data.csv')
+
+if __name__ == "__main__":
+    main()
