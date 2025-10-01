@@ -346,7 +346,7 @@ class SalesDataAnalysis:
         best_month_sales = monthly_sales.max()
         print(f"- Highest sales month: Month {best_month} (${best_month_sales:,.2f})")
         
-        # Product Performance Metrics
+        
         product_metrics = self.df.groupby('product').agg({
             'total_sales': ['sum', 'mean'],
             'quantity': 'sum',
@@ -399,7 +399,7 @@ class SalesDataAnalysis:
         """Save analysis results to CSV files"""
         print("\nSaving analysis results...")
         
-        # Save various analyses
+       
         self.df.groupby('product').agg({
             'total_sales': 'sum',
             'quantity': 'sum',
@@ -452,7 +452,6 @@ class SalesDataAnalysis:
         self.advanced_analysis()
         self.generate_business_insights()
         
-        # Save results
         self.save_analysis_results()
         
         print("\n" + "=" * 60)
